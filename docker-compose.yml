@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # Serviço PHP-FPM
+  php:
+    build:
+      context: ./docker/php
+      dockerfile: Dockerfile
+    volumes:
+      - ./app:/var/www # <--- ALTERADO AQUI: Mapeia a pasta 'app' do host para /var/www do container
+    ports:
+      - "9000:9000"
+    environment:
+      XDEBUG_MODE: "off"
+    networks:
+      - app-network
+
+  # Serviço Nginx
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./app:/var/www # <--- ALTERADO AQUI: Mapeia a pasta 'app' do host para /var/www do container
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php
+    networks:
+      - app-network
+
+  # Serviço MySQL (sem alterações aqui)
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: laravel_db
+      MYSQL_USER: laravel_user
+      MYSQL_PASSWORD: laravel_password
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  dbdata:
